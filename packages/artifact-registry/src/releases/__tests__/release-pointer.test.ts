@@ -1,6 +1,7 @@
-import { GetObjectCommand, NoSuchKey, S3Client } from '@aws-sdk/client-s3';
+import { AccessDenied, GetObjectCommand, NoSuchKey, S3Client } from '@aws-sdk/client-s3';
 import { mockClient } from 'aws-sdk-client-mock';
 import { loadReleasePointer } from '../release-pointer';
+import { ReleasePointerNotFoundError } from '../release-pointer-not-found-error';
 import { s3Body } from '../../__tests__/s3-body';
 
 const s3Mock = mockClient(S3Client);
@@ -77,6 +78,22 @@ describe('loadReleasePointer returns the validated pointer or throws a message n
 
     await expect(loadReleasePointer(client, 'bkt', 'k/v1/stable.json'))
       .rejects.toThrow(/^release pointer s3:\/\/bkt\/k\/v1\/stable\.json: \.version/);
+  });
+
+  it('throws a ReleasePointerNotFoundError when S3 reports NoSuchKey', async () => {
+    s3Mock.on(GetObjectCommand).rejects(new NoSuchKey({ message: 'Not Found', $metadata: {} }));
+
+    await expect(loadReleasePointer(client, 'bkt', 'k/v1/stable.json')).rejects.toBeInstanceOf(ReleasePointerNotFoundError);
+    await expect(loadReleasePointer(client, 'bkt', 'k/v1/stable.json'))
+      .rejects.toThrow(`release pointer ${source}: missing or not readable`);
+  });
+
+  it('throws a ReleasePointerNotFoundError when S3 reports AccessDenied', async () => {
+    s3Mock.on(GetObjectCommand).rejects(new AccessDenied({ message: 'Access Denied', $metadata: {} }));
+
+    await expect(loadReleasePointer(client, 'bkt', 'k/v1/stable.json')).rejects.toBeInstanceOf(ReleasePointerNotFoundError);
+    await expect(loadReleasePointer(client, 'bkt', 'k/v1/stable.json'))
+      .rejects.toThrow(`release pointer ${source}: missing or not readable`);
   });
 
   it('propagates other S3 errors unchanged', async () => {

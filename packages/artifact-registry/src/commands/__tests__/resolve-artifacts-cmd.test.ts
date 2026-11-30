@@ -1,4 +1,5 @@
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, NoSuchKey, S3Client } from '@aws-sdk/client-s3';
+import type { GetObjectCommandInput } from '@aws-sdk/client-s3';
 import { mockClient } from 'aws-sdk-client-mock';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -127,5 +128,82 @@ describe('ResolveArtifactsCommand output and bucket selection', () => {
     await resolve(['cdn:package:example-edge:edge'], '--region', 'eu-west-1', '--bucket-override', 'us-east-1=example-artifacts-use1-7f3a');
 
     expect(bucketsRead()).toEqual(['example-artifacts-use1-7f3a']);
+  });
+});
+
+/**
+ * Pins which release line's pointer `resolve-artifacts` reads: `--dist-tag` selects it (stable when
+ * omitted), and `--fallback-dist-tag` is read only when that pointer is missing. A fallback taken on any
+ * other failure would hide a broken pointer behind an older release line.
+ */
+describe('ResolveArtifactsCommand reads the pointer of the requested release line', () => {
+  let dir: string;
+  const API_PREFIX = 'example/packages/example-api/releases/';
+  const BUCKET = 'example-artifacts-eu-west-1';
+
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'resolve-artifacts-dist-tag-'));
+  });
+
+  afterEach(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  function serveWithMissing(missingKey: string | undefined): void {
+    s3Mock.reset();
+    s3Mock.on(GetObjectCommand).callsFake((input: GetObjectCommandInput) => (input.Key === missingKey
+      ? Promise.reject(new NoSuchKey({ message: 'Not Found', $metadata: {} }))
+      : Promise.resolve({ Body: pointerBody('1.2.3') })));
+  }
+
+  function resolve(...extra: string[]) {
+    return runCommand(ResolveArtifactsCommand, [
+      'resolve-artifacts', '--bucket-base', 'example-artifacts', '--project', 'example', '--region', 'eu-west-1',
+      '--component', 'api:package:example-api:regional', '--output', path.join(dir, 'out.json'), ...extra,
+    ]);
+  }
+
+  function keysRead(): (string | undefined)[] {
+    return s3Mock.commandCalls(GetObjectCommand).map(call => call.args[0].input.Key);
+  }
+
+  it('reads the stable pointer when no dist tag is given', async () => {
+    serveWithMissing(undefined);
+
+    const run = await resolve();
+
+    expect(run.exitCode).toBe(0);
+    expect(keysRead()).toEqual([`${API_PREFIX}stable.json`]);
+    expect(run.stdout).toContain('Resolving api ... 1.2.3 (stable)');
+  });
+
+  it('reads the pointer of the given dist tag', async () => {
+    serveWithMissing(undefined);
+
+    const run = await resolve('--dist-tag', 'beta');
+
+    expect(run.exitCode).toBe(0);
+    expect(keysRead()).toEqual([`${API_PREFIX}beta.json`]);
+    expect(run.stdout).toContain('Resolving api ... 1.2.3 (beta)');
+  });
+
+  it('reads the fallback pointer when the pointer of the dist tag is missing', async () => {
+    serveWithMissing(`${API_PREFIX}beta.json`);
+
+    const run = await resolve('--dist-tag', 'beta', '--fallback-dist-tag', 'stable');
+
+    expect(run.exitCode).toBe(0);
+    expect(keysRead()).toEqual([`${API_PREFIX}beta.json`, `${API_PREFIX}stable.json`]);
+    expect(run.stdout).toContain('Resolving api ... 1.2.3 (stable)');
+  });
+
+  it('fails naming the missing pointer when no fallback dist tag is given', async () => {
+    serveWithMissing(`${API_PREFIX}beta.json`);
+
+    const run = await resolve('--dist-tag', 'beta');
+
+    expect(run.exitCode).not.toBe(0);
+    expect(run.stdout + run.stderr).toContain(`release pointer s3://${BUCKET}/${API_PREFIX}beta.json: missing or not readable`);
+    expect(keysRead()).toEqual([`${API_PREFIX}beta.json`]);
   });
 });

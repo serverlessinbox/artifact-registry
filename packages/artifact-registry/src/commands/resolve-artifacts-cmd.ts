@@ -2,8 +2,9 @@ import { Command, Option } from 'clipanion';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { S3Client } from '@aws-sdk/client-s3';
-import { buildArtifactKey } from '../artifacts/artifact-key';
+import { buildArtifactKey, DEFAULT_DIST_TAG } from '../artifacts/artifact-key';
 import { loadReleasePointer } from '../releases/release-pointer';
+import { ReleasePointerNotFoundError } from '../releases/release-pointer-not-found-error';
 import { isArtifactType } from '../artifacts/artifact';
 import type { ArtifactType } from '../artifacts/artifact';
 import { buildArtifactBucketName } from '../registry';
@@ -19,6 +20,12 @@ interface RequestedComponent {
   readonly artifactType: ArtifactType;
   readonly name: string;
   readonly zone: ArtifactZone;
+}
+
+/** The version a release pointer names, and the release line (dist-tag) of the pointer that was read. */
+interface ResolvedReleasePointer {
+  readonly version: string;
+  readonly distTag: string;
 }
 
 /**
@@ -71,6 +78,14 @@ export class ResolveArtifactsCommand extends Command {
     description: 'Release track to resolve, e.g. v1 or v1.2. When omitted, resolves the global untracked stable pointer.',
   });
 
+  distTag = Option.String('--dist-tag', {
+    description: 'Release line whose pointer is read, e.g. beta. When omitted, reads the stable pointer.',
+  });
+
+  fallbackDistTag = Option.String('--fallback-dist-tag', {
+    description: 'Release line to read when the pointer of --dist-tag does not exist, e.g. stable. When omitted, a missing pointer fails the run.',
+  });
+
   outputs = Option.Array('--output', {
     required: true,
     description: 'Output file path. Repeatable (writes to every path given).',
@@ -99,12 +114,11 @@ export class ResolveArtifactsCommand extends Command {
 
     for (const component of requested) {
       const bucket = buildArtifactBucketName(location, this.regionOfZone(component.zone));
-      const s3Key = buildArtifactKey(component.artifactType, component.name, { type: 'release-pointer', track: this.track, project: this.project });
 
-      this.context.stdout.write(`Resolving ${component.key} from s3://${bucket}/${s3Key} ... `);
-      const pointer = await loadReleasePointer(client, bucket, s3Key);
-      result[component.key] = { version: pointer.version, zone: component.zone };
-      this.context.stdout.write(`${pointer.version}\n`);
+      this.context.stdout.write(`Resolving ${component.key} ... `);
+      const resolved = await this.readPointer(client, bucket, component);
+      result[component.key] = { version: resolved.version, zone: component.zone };
+      this.context.stdout.write(`${resolved.version} (${resolved.distTag})\n`);
     }
 
     const json = JSON.stringify(result, null, 2) + '\n';
@@ -134,5 +148,27 @@ export class ResolveArtifactsCommand extends Command {
 
   private regionOfZone(zone: ArtifactZone): string {
     return zone === 'edge' ? ZONE_REGIONS.edge : this.region;
+  }
+
+  private async readPointer(client: S3Client, bucket: string, component: RequestedComponent): Promise<ResolvedReleasePointer> {
+    try {
+      return await this.loadPointer(client, bucket, component, this.distTag);
+    } catch (err: unknown) {
+      if (this.shouldFallBack(err)) {
+        return this.loadPointer(client, bucket, component, this.fallbackDistTag);
+      }
+      throw err;
+    }
+  }
+
+  private async loadPointer(client: S3Client, bucket: string, component: RequestedComponent, distTag: string | undefined): Promise<ResolvedReleasePointer> {
+    const s3Key = buildArtifactKey(component.artifactType, component.name, { type: 'release-pointer', track: this.track, project: this.project, distTag });
+    const pointer = await loadReleasePointer(client, bucket, s3Key);
+    return { version: pointer.version, distTag: distTag ?? DEFAULT_DIST_TAG };
+  }
+
+  /** Falls back only when the pointer is missing and a fallback release line was given; any other error is final. */
+  private shouldFallBack(err: unknown): boolean {
+    return err instanceof ReleasePointerNotFoundError && this.fallbackDistTag !== undefined;
   }
 }

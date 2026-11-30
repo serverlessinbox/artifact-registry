@@ -7,4 +7,4 @@ export { loadWorkspaceConfig } from './workspace-config';
 export type { ArtifactKeySpec, ReleasePointerKeyOptions } from './artifact-key';
 export type { S3WorkspaceConfig, S3ArtifactEntry } from './workspace-config';
 export { loadRegistryRecord } from './load-registry-record';
-export { buildArtifactKey, buildReleasePointerKey } from './artifact-key';
+export { buildArtifactKey, buildReleasePointerKey, DEFAULT_DIST_TAG } from './artifact-key';

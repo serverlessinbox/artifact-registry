@@ -1,6 +1,7 @@
 import type { S3Client } from '@aws-sdk/client-s3';
 import { AccessDenied, GetObjectCommand, NoSuchKey } from '@aws-sdk/client-s3';
 import * as t from 'typanion';
+import { ReleasePointerNotFoundError } from './release-pointer-not-found-error';
 
 export const isReleasePointerObject = t.isObject({
   name: t.isString(),
@@ -36,10 +37,10 @@ export async function loadReleasePointer(client: S3Client, bucket: string, key: 
     body = await res.Body.transformToString('utf-8');
   } catch (err: unknown) {
     if (err instanceof NoSuchKey || (err instanceof Error && err.name === 'NoSuchKey')) {
-      throw new Error(`${source}: missing or not readable`);
+      throw new ReleasePointerNotFoundError(source);
     }
     if (err instanceof AccessDenied || (err instanceof Error && err.name === 'AccessDenied')) {
-      throw new Error(`${source}: missing or not readable`);
+      throw new ReleasePointerNotFoundError(source);
     }
     throw err;
   }
