@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.7](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.6...v0.3.7) (Mon Nov 30 2026)
+
+### feat
+
+* **registry** missing-pointer error and resolve dist-tag fallback ([ef450a1](https://github.com/serverlessinbox/artifact-registry/commit/ef450a1e96a350148ad85661762795388e9268bb))
+
 ## [0.3.6](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.5...v0.3.6) (Sat Nov 14 2026)
 
 ### feat
