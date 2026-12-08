@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.8](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.7...v0.3.8) (Tue Dec 08 2026)
+
+### feat
+
+* **gitversion** export readArtifactMap and ArtifactMap ([a10c160](https://github.com/serverlessinbox/artifact-registry/commit/a10c1601b0987a0fd2c0e4e1148eda281edb436f))
+
 ## [0.3.7](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.6...v0.3.7) (Mon Nov 30 2026)
 
 ### feat
