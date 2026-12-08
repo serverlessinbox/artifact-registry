@@ -1,4 +1,5 @@
 import * as t from 'typanion';
+import type { PackedPackage } from '@jwpkg/gitversion';
 import { isArtifactRouting } from '@serverlessinbox/artifact-registry';
 
 export const isArtifactMapEntry = t.isObject({
@@ -15,13 +16,18 @@ export const isArtifactMap = t.isDict(isArtifactMapEntry);
 export type ArtifactMap = t.InferType<typeof isArtifactMap>;
 
 /**
- * Validates the routing map a packed package carries in its plugin data.
- * Throws a field-level error naming the plugin data when malformed.
+ * Reads the artifact routing map a packed package carries under its `s3-artifact` plugin data.
+ * Returns undefined when the package carries no artifact routing; throws a field-level error
+ * naming the plugin data when the routing is malformed.
  */
-export function readArtifactMap(pluginData: unknown): ArtifactMap {
+export function readArtifactMap(pkg: PackedPackage): ArtifactMap | undefined {
+  const raw = pkg.pluginData?.['s3-artifact'];
+  if (raw === undefined) {
+    return undefined;
+  }
   const errors: string[] = [];
-  if (!isArtifactMap(pluginData, { errors })) {
+  if (!isArtifactMap(raw, { errors })) {
     throw new Error(`s3-artifact pluginData: ${errors.join('; ')}`);
   }
-  return pluginData;
+  return raw;
 }

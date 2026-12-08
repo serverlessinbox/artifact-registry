@@ -63,10 +63,7 @@ class S3ArtifactPlugin implements IPlugin, IPackManager {
   async publish(packedPackage: PackedPackage, fileName: string, releaseTag: string, dryRun: boolean): Promise<void> {
     const basename = path.basename(fileName);
 
-    const rawPluginData = packedPackage.pluginData?.['s3-artifact'];
-    const pluginData = rawPluginData === undefined
-      ? undefined
-      : readArtifactMap(rawPluginData);
+    const pluginData = readArtifactMap(packedPackage);
     const mapEntry = pluginData?.[basename];
 
     if (pluginData === undefined || mapEntry === undefined) {
