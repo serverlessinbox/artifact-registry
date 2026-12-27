@@ -139,6 +139,16 @@ export function buildArtifactKey(
   }
 }
 
+/**
+ * True for a key that `buildArtifactKey` builds with the `release` spec: `releases/v{version}/{objectName}`
+ * with a full semver version. Track segments (`v1`, `v1.2`) and pointer files (`{distTag}.json`) do not match.
+ */
+export function isReleaseVersionKey(key: string): boolean {
+  return RELEASE_VERSION_KEY_PATTERN.test(key);
+}
+
+const RELEASE_VERSION_KEY_PATTERN = /\/releases\/v\d+\.\d+\.\d+[^/]*\/[^/]+$/;
+
 /** The artifact entry of the workspace config whose `objectName` matches, or undefined when none does. */
 export function selectArtifact(
   config: S3WorkspaceConfig,
