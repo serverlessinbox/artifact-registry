@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.9](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.8...v0.3.9) (Tue Dec 08 2026)
+
+### feat
+
+* **gitversion** readArtifactMap takes the packed package ([d5dbfd3](https://github.com/serverlessinbox/artifact-registry/commit/d5dbfd3297db70101741370ab46e803923c2bb54))
+
 ## [0.3.8](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.7...v0.3.8) (Tue Dec 08 2026)
 
 ### feat
