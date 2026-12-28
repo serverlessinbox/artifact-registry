@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.10](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.9...v0.3.10) (Sun Dec 27 2026)
+
+### feat
+
+* **uploader** create-only writes for version keys ([4e4b2f6](https://github.com/serverlessinbox/artifact-registry/commit/4e4b2f61d11e079a4109e043683e1e478693e53f))
+
 ## [0.3.9](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.8...v0.3.9) (Tue Dec 08 2026)
 
 

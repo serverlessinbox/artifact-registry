@@ -4,6 +4,10 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.10](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.9...v0.3.10) (Sun Dec 27 2026)
+
+
+
 ## [0.3.9](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.8...v0.3.9) (Tue Dec 08 2026)
 
 ### feat
