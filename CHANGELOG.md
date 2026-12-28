@@ -4,6 +4,12 @@
 All notable changes to this project will be documented in this file
 
 
+## [0.3.11](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.10...v0.3.11) (Mon Dec 28 2026)
+
+### feat
+
+* **artifact-registry-cdk** write-once release keys and writer limits ([e62c9e1](https://github.com/serverlessinbox/artifact-registry/commit/e62c9e1a0e299f6eb091c31b0f9288a38603f21f))
+
 ## [0.3.10](https://github.com/serverlessinbox/artifact-registry/compare/v0.3.9...v0.3.10) (Sun Dec 27 2026)
 
 ### feat
