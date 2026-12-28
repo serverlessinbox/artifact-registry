@@ -579,7 +579,7 @@ describe('ArtifactRegistryBuckets', () => {
     });
 
     it('keeps the TLS deny on the bucket and its objects', () => {
-      const denies = memberPolicyStatements([]).filter(statement => statement.Effect === 'Deny');
+      const denies = memberPolicyStatements([]).filter(statement => statement.Sid === 'DenyInsecureTransport');
 
       expect(denies).toHaveLength(1);
       expect(denies[0]).toMatchObject({
@@ -615,6 +615,30 @@ describe('ArtifactRegistryBuckets', () => {
         's3:PutObject',
         's3:PutObjectTagging',
       ]);
+    });
+  });
+
+  describe('write-once release keys', () => {
+    const statements = memberPolicyStatements([]);
+
+    it('refuses a put to a release key unless it is conditional on no object existing there', () => {
+      expect(statements.find(statement => statement.Sid === 'DenyReleaseOverwrite')).toMatchObject({
+        Effect: 'Deny',
+        Principal: '*',
+        Action: ['s3:PutObject'],
+        Resource: [`arn:aws:s3:::${MEMBER_BUCKET_NAME}/acme/*/releases/v*.*.*/*`],
+        Condition: {
+          Null: { 's3:if-none-match': true },
+          Bool: { 's3:ObjectCreationOperation': true },
+        },
+      });
+    });
+
+    it('resolves ${Project} in every statement resource to the project prefix', () => {
+      const policy = JSON.stringify(statements);
+
+      expect(policy).not.toContain('${');
+      expect(policy).toContain(`${MEMBER_BUCKET_NAME}/acme/*/releases/v*.*.*/*`);
     });
   });
 

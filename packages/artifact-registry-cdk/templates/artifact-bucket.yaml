@@ -108,6 +108,18 @@ Resources:
               - 's3:ListBucketVersions'
             Resource:
               - !Sub 'arn:${AWS::Partition}:s3:::${PublicationAssetsBucket}'
+          - Sid: DenyReleaseOverwrite
+            Effect: Deny
+            Principal: '*'
+            Action:
+              - 's3:PutObject'
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:s3:::${PublicationAssetsBucket}/${Project}/*/releases/v*.*.*/*'
+            Condition:
+              'Null':
+                's3:if-none-match': true
+              'Bool':
+                's3:ObjectCreationOperation': true
 
 Outputs:
   BucketName:
